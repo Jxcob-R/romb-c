@@ -1,13 +1,24 @@
+#include "io/init-path.h"
 #include "libromb.h"
+#include "tbl/add.h"
 
+#include <asm-generic/errno-base.h>
+#include <errno.h>
 #include <linux/limits.h>
+#include <stdio.h>
 #include <string.h>
 
 #undef _ROMB_DELIM_C
 #define _ROMB_DELIM_C '\0'
 
-static char _DATA_DIR[PATH_MAX];
-static char _DATA_FILE[PATH_MAX];
+#define err_info(...) fprintf(stderr, "libromb: " __VA_ARGS__);
+
+/* Directories for data storage, only *one* should be used at once */
+
+static char _data_dir[PATH_MAX];  /* Data directory for current application */
+static char _data_file[PATH_MAX]; /* Data file for current application */
+
+static bool _use_file = false;
 
 /* Copy string of fixed known size safely (i.e. checking for null byte first) */
 static inline void
@@ -19,23 +30,60 @@ safe_strncpy(char *dest, const char *src, size_t max_len) {
 
 int
 romb_init(const char data_dir[PATH_MAX]) {
-    // Set _DATA_DIR
-    safe_strncpy(_DATA_DIR, data_dir, PATH_MAX);
+    // Set _data_dir
+    if (_use_file) {
+#ifndef NDEBUG
+        err_info("Cannot use data directory when single file is being used");
+#endif
+        return ROMB_FAILURE;
+    }
 
-    return ROMB_SUCCESS;
+    safe_strncpy(_data_dir, data_dir, PATH_MAX);
+
+    if (io_mkdir(data_dir) == 0) {
+        // This should be redundant
+        _use_file = false;
+        return ROMB_SUCCESS;
+    }
+    // TODO: Consider best placement of this code
+#ifndef NDEBUG
+    if (errno == EACCES || errno == ENOTDIR || errno == EINVAL) {
+        err_info("Path not accessible or invalid\n");
+    } else if (errno == EEXIST) {
+        err_info("Directory already exists");
+    }
+#endif
+    return ROMB_FAILURE;
 }
 
 int
 romb_init_single_file(const char data_file[PATH_MAX]) {
-    // Set _DATA_FILE
-    safe_strncpy(_DATA_FILE, data_file, PATH_MAX);
+    // Set _data_file
+    if (_use_file) {
+        safe_strncpy(_data_file, data_file, PATH_MAX);
+    }
 
-    return ROMB_SUCCESS;
+    if (io_mkfile(data_file) == 0) {
+        _use_file = true;
+        return ROMB_SUCCESS;
+    }
+
+    return ROMB_FAILURE;
 }
 
 int
 romb_create(romb_col_spec col_spec, const char *tbl_name) {
-    return ROMB_SUCCESS;
+    if (!col_spec) {
+        return ROMB_FAILURE;
+    }
+    if (_use_file) {
+        return ROMB_FAILURE;
+    }
+
+    if (tbl_add_table(col_spec, tbl_name, _data_dir) == 0) {
+        return ROMB_SUCCESS;
+    }
+    return ROMB_FAILURE;
 }
 
 int
