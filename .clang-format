@@ -1,0 +1,6 @@
+---
+# LLVM with 4 space tabs
+BasedOnStyle: LLVM
+IndentWidth: 4
+BreakAfterReturnType: All
+---
