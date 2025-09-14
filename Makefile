@@ -34,6 +34,10 @@ IGNORE = `grep -s IGNORE $(BUILDR)*.txt`
 
 # Unit testing builds
 
+# TODO: Make library
+# all: $(BUILDPATHS)
+# 	$(CC) $(CFLAGS) -o 
+#
 test: $(BUILDPATHS) $(RESULTS)
 	@echo "-----------------------\nIGNORES:\n-----------------------"
 	@echo "$(IGNORE)"
@@ -42,10 +46,6 @@ test: $(BUILDPATHS) $(RESULTS)
 	@echo "-----------------------\nPASSED:\n-----------------------"
 	@echo "$(PASSED)"
 	@echo "\nDONE"
-
-
-all: $(BUILDPATHS)
-	$(CC) $(CFLAGS) -o 
 
 # Directories
 
